@@ -80,7 +80,19 @@ export async function exportAll() {
   }
 }
 
-export async function importAll(data: Awaited<ReturnType<typeof exportAll>>) {
+export type ImportFile = Partial<Awaited<ReturnType<typeof exportAll>>> & { app: string; kind?: 'products' }
+
+/** Plik z samymi produktami (kind: 'products') dopisuje je do bazy, pomijając te o tej samej nazwie. */
+export async function importProducts(data: ImportFile) {
+  const existing = new Set((await db.products.toArray()).map((p) => p.name.trim().toLowerCase()))
+  const fresh = (data.products ?? [])
+    .filter((p) => !existing.has(p.name.trim().toLowerCase()))
+    .map(({ id: _id, ...p }) => p)
+  await db.products.bulkAdd(fresh as Product[])
+  return { added: fresh.length, skipped: (data.products?.length ?? 0) - fresh.length }
+}
+
+export async function importAll(data: ImportFile) {
   if (data?.app !== 'licznik-kalorii') throw new Error('To nie jest plik kopii tej aplikacji.')
   await db.transaction('rw', [db.goals, db.products, db.meals, db.entries], async () => {
     await Promise.all([db.goals.clear(), db.products.clear(), db.meals.clear(), db.entries.clear()])

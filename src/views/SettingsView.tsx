@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import NumField from '../components/NumField'
-import { db, DEFAULT_GOALS, exportAll, importAll } from '../db'
+import { db, DEFAULT_GOALS, exportAll, importAll, importProducts } from '../db'
 import { fmtG, num, todayISO } from '../nutrition'
 
 const KCAL_PER_G = { protein: 4, fat: 9, carbs: 4 } as const
@@ -84,6 +84,12 @@ export default function SettingsView() {
   const doImport = async (file: File) => {
     try {
       const data = JSON.parse(await file.text())
+      if (data?.app !== 'licznik-kalorii') throw new Error('To nie jest plik kopii tej aplikacji.')
+      if (data.kind === 'products') {
+        const r = await importProducts(data)
+        setMsg(`Dodano ${r.added} produktów${r.skipped ? `, pominięto ${r.skipped} już istniejących` : ''}.`)
+        return
+      }
       if (!confirm('Import zastąpi wszystkie obecne dane danymi z pliku. Kontynuować?')) return
       await importAll(data)
       setForm(null)
@@ -153,7 +159,10 @@ export default function SettingsView() {
           type="file"
           accept="application/json,.json"
           hidden
-          onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])}
+          onChange={(e) => {
+            if (e.target.files?.[0]) doImport(e.target.files[0])
+            e.target.value = ''
+          }}
         />
         {msg && <p className="hint">{msg}</p>}
       </section>
