@@ -8,7 +8,8 @@ const KCAL_PER_G = { protein: 4, fat: 9, carbs: 4 } as const
 type MacroKey = keyof typeof KCAL_PER_G
 
 export default function SettingsView() {
-  const goals = useLiveQuery(() => db.goals.get(1))
+  // null = brak zapisanych celów (pierwsze uruchomienie), undefined = jeszcze się wczytuje
+  const goals = useLiveQuery(async () => (await db.goals.get(1)) ?? null)
   const [mode, setMode] = useState<'g' | '%'>('g')
   const [form, setForm] = useState<Record<string, string> | null>(null)
   const [saved, setSaved] = useState(false)
