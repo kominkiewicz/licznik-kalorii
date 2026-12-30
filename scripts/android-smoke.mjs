@@ -30,6 +30,7 @@ async function until(what, fn, ms = 40000) {
 }
 
 let ws
+let seq = 0
 async function connect() {
   ws?.close()
   const pid = await until('proces aplikacji', () => adb('shell', 'pidof', PKG).trim())
@@ -39,8 +40,16 @@ async function connect() {
   })
   ws = new WebSocket(target.webSocketDebuggerUrl)
   await new Promise((res, rej) => ((ws.onopen = res), (ws.onerror = rej)))
+  ws.addEventListener('message', (m) => {
+    const d = JSON.parse(m.data)
+    if (d.method === 'Runtime.exceptionThrown') console.log('WYJĄTEK:', JSON.stringify(d.params.exceptionDetails).slice(0, 1500))
+    if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error')
+      console.log('KONSOLA:', JSON.stringify(d.params.args).slice(0, 1500))
+  })
+  ws.send(JSON.stringify({ id: ++seq, method: 'Runtime.enable' }))
+  ws.send(JSON.stringify({ id: ++seq, method: 'Page.reload' }))
+  await sleep(1500)
 }
-let seq = 0
 function js(expression) {
   const id = ++seq
   return new Promise((res, rej) => {

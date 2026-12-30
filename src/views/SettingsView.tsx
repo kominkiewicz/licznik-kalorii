@@ -1,12 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import NumField from '../components/NumField'
-import { db, DEFAULT_GOALS, exportAll, importAll, importProducts } from '../db'
+import { db, DEFAULT_GOALS, exportAll, importAll, importProducts, type Goals } from '../db'
 import { isNative, saveFile } from '../native'
 import { fmtG, num, todayISO } from '../nutrition'
 
 const KCAL_PER_G = { protein: 4, fat: 9, carbs: 4 } as const
 type MacroKey = keyof typeof KCAL_PER_G
+
+const toForm = (g: Goals): Record<string, string> => ({
+  kcal: String(g.kcal),
+  protein: String(g.protein),
+  fat: String(g.fat),
+  carbs: String(g.carbs),
+  fiber: String(g.fiber),
+})
 
 export default function SettingsView() {
   // null = brak zapisanych celów (pierwsze uruchomienie), undefined = jeszcze się wczytuje
@@ -24,14 +32,7 @@ export default function SettingsView() {
 
   useEffect(() => {
     if (goals === undefined || form) return
-    const g = goals ?? DEFAULT_GOALS
-    setForm({
-      kcal: String(g.kcal),
-      protein: String(g.protein),
-      fat: String(g.fat),
-      carbs: String(g.carbs),
-      fiber: String(g.fiber),
-    })
+    setForm(toForm(goals ?? DEFAULT_GOALS))
   }, [goals, form])
 
   if (!form) return null
@@ -92,7 +93,9 @@ export default function SettingsView() {
       }
       if (!confirm('Import zastąpi wszystkie obecne dane danymi z pliku. Kontynuować?')) return
       await importAll(data)
-      setForm(null)
+      // prosto z bazy: `goals` ma tu jeszcze wartość sprzed importu
+      setForm(toForm((await db.goals.get(1)) ?? DEFAULT_GOALS))
+      setMode('g')
       setMsg('Dane wczytane z kopii.')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Nie udało się wczytać pliku.')

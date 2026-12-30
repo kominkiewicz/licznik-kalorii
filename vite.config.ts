@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => ({
   // ścieżki względne: działa pod https://<login>.github.io/licznik-kalorii/
   base: './',
+  // telefony ze starszym Android System WebView
+  build: mode === 'android' ? { target: 'chrome83' } : undefined,
   plugins: [
     react(),
     VitePWA({

@@ -46,7 +46,7 @@ const backStack: { current: () => void }[] = []
 
 if (isNative) {
   App.addListener('backButton', () => {
-    const top = backStack.at(-1)
+    const top = backStack[backStack.length - 1]
     if (top) top.current()
     else App.minimizeApp()
   })
