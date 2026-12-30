@@ -127,7 +127,13 @@ try {
     await sleep(1000)
     await tapNative(/text="Downloads"/)
   }
-  await tapNative(/text="kopia-test\.json"/)
+  // okno wyboru bywa jeszcze w trakcie rysowania i gubi pierwsze dotknięcie
+  for (let i = 0; i < 5 && /documentsui/.test(focus()); i++) {
+    if (/text="kopia-test\.json"/.test(ui())) await tapNative(/text="kopia-test\.json"/)
+    await sleep(2000)
+    shot(`2-wybor-pliku-${i}`)
+  }
+  if (/documentsui/.test(focus())) console.log(ui())
   await tapNative(/text="OK"/i)
   await see('Dane wczytane z kopii.')
   shot('3-ustawienia')
