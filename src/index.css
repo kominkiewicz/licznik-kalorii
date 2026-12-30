@@ -64,6 +64,9 @@ button.link { border: 0; background: none; color: var(--accent); padding: 6px 0;
 .icon-btn { border: 0; background: none; font-size: 1.4rem; padding: 4px 10px; line-height: 1; }
 .icon-btn.small { font-size: 1rem; }
 
+.scan { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; font-weight: 600; color: var(--accent); }
+.scan svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+
 .row { display: flex; gap: 8px; align-items: center; }
 .actions { display: flex; gap: 8px; margin-top: 8px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -144,3 +147,8 @@ html, body { overflow-x: hidden; }
 .grid2 > *, .grid3 > *, .field, .field-input { min-width: 0; }
 .field-input input { width: 100%; }
 .grid3 .field-input { padding: 0 8px; }
+
+/* skaner w przeglądarce; w aplikacji ma własny ekran */
+.scanner { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; }
+.scanner video { flex: 1; min-height: 0; width: 100%; object-fit: cover; }
+.scanner button { margin: 14px; }

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import type { ProductDraft } from '../barcode'
 import { db, type Product } from '../db'
 import { fmtG, fmtKcal, num, pickMacros, scale } from '../nutrition'
 import { ProductLine, useSortedProducts } from '../views/ProductsView'
 import NumField from './NumField'
 import ProductForm from './ProductForm'
+import ScanButton from './ScanButton'
 import Sheet from './Sheet'
 
 export default function AddEntrySheet({
@@ -21,10 +23,16 @@ export default function AddEntrySheet({
   const [query, setQuery] = useState('')
   const products = useSortedProducts(query)
   const [picked, setPicked] = useState<Product | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState<ProductDraft | true | null>(null)
 
   if (creating)
-    return <ProductForm onClose={() => setCreating(false)} onSaved={(p) => setPicked(p)} />
+    return (
+      <ProductForm
+        draft={creating === true ? undefined : creating}
+        onClose={() => setCreating(null)}
+        onSaved={(p) => setPicked(p)}
+      />
+    )
 
   if (picked)
     return (
@@ -65,6 +73,7 @@ export default function AddEntrySheet({
       </div>
       {mode === 'list' ? (
         <>
+          <ScanButton onResult={(r) => ('product' in r ? setPicked(r.product) : setCreating(r.draft))} />
           <div className="row">
             <input className="search" placeholder="Szukaj…" value={query} onChange={(e) => setQuery(e.target.value)} />
             <button onClick={() => setCreating(true)}>+ Nowy</button>
