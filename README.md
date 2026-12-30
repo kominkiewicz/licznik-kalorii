@@ -13,3 +13,16 @@ npm run dev
 ```
 
 Każdy push na `main` publikuje aplikację na GitHub Pages (`.github/workflows/deploy.yml`).
+
+## Aplikacja na Androida (APK)
+
+Te same ekrany opakowane w [Capacitor](https://capacitorjs.com/). Wszystkie pliki są w APK, więc aplikacja działa bez internetu. Dane ma osobne od wersji w przeglądarce: przenosi się je przez Eksportuj kopię → Wczytaj kopię.
+
+- `npm run build:android` buduje stronę i kopiuje ją do projektu `android/` (potrzebny Node 24).
+- Workflow „Aplikacja na Androida” buduje APK i sprawdza je na emulatorze (`scripts/android-smoke.mjs`).
+- `app-release-unsigned.apk` z tego workflow trzeba podpisać, zawsze tym samym kluczem, bo inaczej telefon nie przyjmie aktualizacji. Klucza nie wolno dodawać do repozytorium:
+
+```
+zipalign -f -p 4 app-release-unsigned.apk kalorie.apk
+apksigner sign --ks <klucz.jks> kalorie.apk
+```

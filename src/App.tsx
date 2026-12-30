@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useBackButton } from './native'
 import DayView from './views/DayView'
 import ProductsView from './views/ProductsView'
 import SettingsView from './views/SettingsView'
@@ -7,6 +8,7 @@ type Tab = 'day' | 'products' | 'settings'
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('day')
+  useBackButton(tab !== 'day', () => setTab('day'))
   return (
     <div className="app">
       <main className="content">

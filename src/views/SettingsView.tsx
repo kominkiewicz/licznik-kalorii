@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import NumField from '../components/NumField'
 import { db, DEFAULT_GOALS, exportAll, importAll, importProducts } from '../db'
+import { isNative, saveFile } from '../native'
 import { fmtG, num, todayISO } from '../nutrition'
 
 const KCAL_PER_G = { protein: 4, fat: 9, carbs: 4 } as const
@@ -72,13 +73,12 @@ export default function SettingsView() {
   const set = (k: string) => (v: string) => setForm({ ...form, [k]: v })
 
   const doExport = async () => {
-    const data = await exportAll()
-    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `licznik-kalorii-${todayISO()}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    try {
+      const data = await exportAll()
+      await saveFile(`licznik-kalorii-${todayISO()}.json`, JSON.stringify(data, null, 1))
+    } catch {
+      setMsg('Nie udało się zapisać kopii.')
+    }
   }
 
   const doImport = async (file: File) => {
@@ -140,12 +140,12 @@ export default function SettingsView() {
         <p className="hint">
           Dane są tylko w tym telefonie. Rób co jakiś czas kopię do pliku, żeby ich nie stracić.
         </p>
-        {persisted === false && (
+        {!isNative && persisted === false && (
           <button className="wide" onClick={askPersist}>
             Poproś o trwałe przechowywanie danych
           </button>
         )}
-        {persisted && <p className="hint ok">Przeglądarka nie usunie danych sama ✓</p>}
+        {!isNative && persisted && <p className="hint ok">Przeglądarka nie usunie danych sama ✓</p>}
         <div className="row">
           <button className="wide" onClick={doExport}>
             Eksportuj kopię
@@ -157,7 +157,8 @@ export default function SettingsView() {
         <input
           ref={fileRef}
           type="file"
-          accept="application/json,.json"
+          // wybór plików w Androidzie potrafi wyszarzyć .json, więc w aplikacji bez filtra
+          accept={isNative ? undefined : 'application/json,.json'}
           hidden
           onChange={(e) => {
             if (e.target.files?.[0]) doImport(e.target.files[0])
