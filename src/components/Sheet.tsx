@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useBackButton } from '../native'
 
 export default function Sheet({
   title,
@@ -9,6 +10,7 @@ export default function Sheet({
   onClose: () => void
   children: ReactNode
 }) {
+  useBackButton(true, onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>

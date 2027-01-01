@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { db, type Portion, type Product } from '../db'
+import { copyText, readText } from '../native'
 import { CLAUDE_PROMPT, num, parseClaudeAnswer } from '../nutrition'
 import NumField from './NumField'
 import Sheet from './Sheet'
@@ -45,7 +46,7 @@ export default function ProductForm({
 
   const copyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(CLAUDE_PROMPT)
+      await copyText(CLAUDE_PROMPT)
       setInfo('Skopiowano. Otwórz czat z Claude\u2019em, dodaj zdjęcie etykiety i wklej polecenie.')
     } catch {
       setInfo('Nie udało się skopiować automatycznie. Zaznacz tekst polecenia poniżej i skopiuj go ręcznie.')
@@ -54,7 +55,7 @@ export default function ProductForm({
 
   const pasteFromClipboard = async () => {
     try {
-      const t = await navigator.clipboard.readText()
+      const t = await readText()
       setAnswer(t)
       fill(t)
     } catch {

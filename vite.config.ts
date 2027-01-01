@@ -2,12 +2,16 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // ścieżki względne: działa pod https://<login>.github.io/licznik-kalorii/
   base: './',
+  // telefony ze starszym Android System WebView
+  build: mode === 'android' ? { target: 'chrome83' } : undefined,
   plugins: [
     react(),
     VitePWA({
+      // aplikacja z APK ma pliki w sobie, service worker jest tylko dla wersji w przeglądarce
+      disable: mode === 'android',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
@@ -28,4 +32,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

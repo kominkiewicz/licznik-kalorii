@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.kominkiewicz.licznikkalorii",
+  "appName": "Kalorie",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
