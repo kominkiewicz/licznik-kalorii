@@ -86,11 +86,12 @@ const ui = () => {
   adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
   return adb('shell', 'cat', '/sdcard/ui.xml')
 }
-async function tapNative(re) {
+async function center(re) {
   const m = await until(`element ${re}`, () => [...ui().matchAll(/<node [^>]*>/g)].map((x) => x[0]).find((n) => re.test(n)))
   const [, a, b, c, d] = m.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
-  adb('shell', 'input', 'tap', String((a + c) >> 1), String((b + d) >> 1))
+  return [String((a + c) >> 1), String((b + d) >> 1)]
 }
+const tapNative = async (re) => adb('shell', 'input', 'tap', ...(await center(re)))
 
 const backup = {
   app: 'licznik-kalorii',
@@ -102,6 +103,8 @@ const backup = {
 }
 
 try {
+  // „aplikacja nie odpowiada” z programu startowego emulatora zasłaniałoby testowane okna
+  adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
   adb('shell', 'svc', 'wifi', 'disable')
   adb('shell', 'svc', 'data', 'disable')
   adb('install', '-r', apk)
@@ -120,20 +123,30 @@ try {
   await click('Ustawienia')
   await click('Wczytaj kopię')
   await until('okno wyboru pliku', () => /documentsui/.test(focus()))
-  await sleep(1500)
-  shot('2-wybor-pliku')
-  if (!/kopia-test/.test(ui())) {
+  const fileShown = () => /text="kopia-test\.json"/.test(ui())
+  if (!(await until('plik na liście ostatnich', fileShown, 10000).catch(() => false))) {
     await tapNative(/content-desc="Show roots"/)
     await sleep(1000)
     await tapNative(/text="Downloads"/)
+    await until('plik w Pobranych', fileShown)
   }
-  // okno wyboru bywa jeszcze w trakcie rysowania i gubi pierwsze dotknięcie
-  for (let i = 0; i < 5 && /documentsui/.test(focus()); i++) {
-    if (/text="kopia-test\.json"/.test(ui())) await tapNative(/text="kopia-test\.json"/)
-    await sleep(2000)
-    shot(`2-wybor-pliku-${i}`)
+  shot('2-wybor-pliku')
+  // na Androidzie 11 samo szybkie dotknięcie nazwy nie zawsze wybiera plik, więc kolejno próbujemy innych sposobów
+  const press = (x, y) => adb('shell', 'input', 'swipe', x, y, x, y, '120')
+  const ways = {
+    'dotknięcie nazwy': () => tapNative(/text="kopia-test\.json"/),
+    'dłuższe dotknięcie nazwy': async () => press(...(await center(/text="kopia-test\.json"/))),
+    'dotknięcie miniatury': async () => press(...(await center(/resource-id="[^"]*:id\/(thumbnail|icon_mime_lg|icon_mime)"/))),
+    klawiatura: () => ['TAB', 'DPAD_DOWN', 'DPAD_DOWN', 'ENTER'].forEach((k) => adb('shell', 'input', 'keyevent', k)),
   }
-  if (/documentsui/.test(focus())) console.log(ui())
+  for (const [name, pick] of Object.entries(ways)) {
+    await pick()
+    await sleep(2500)
+    const left = !/documentsui/.test(focus())
+    console.log(`wybór pliku, ${name}: ${left ? 'zadziałał' : 'bez skutku'}`)
+    if (left) break
+  }
+  ok(!/documentsui/.test(focus()), 'wybór pliku w systemowym oknie')
   await tapNative(/text="OK"/i)
   await see('Dane wczytane z kopii.')
   shot('3-ustawienia')
@@ -196,6 +209,9 @@ try {
 } catch (e) {
   shot('blad')
   console.error(e, focus())
+  try {
+    console.error('EKRAN:', [...ui().matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).join(' | '))
+  } catch {}
   console.error(adb('logcat', '-d', '-t', '150', '*:W'))
   process.exit(1)
 }
