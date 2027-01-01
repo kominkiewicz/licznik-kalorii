@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { findByBarcode, scanBarcode, type ProductDraft } from '../barcode'
 import { db, type Portion, type Product } from '../db'
 import { copyText, readText } from '../native'
 import { CLAUDE_PROMPT, num, parseClaudeAnswer } from '../nutrition'
@@ -14,6 +15,7 @@ type Draft = {
   carbs: string
   fiber: string
   portions: { name: string; grams: string }[]
+  barcode?: string
 }
 
 const fromProduct = (p?: Product): Draft => ({
@@ -25,22 +27,40 @@ const fromProduct = (p?: Product): Draft => ({
   carbs: p ? String(p.carbs) : '',
   fiber: p ? String(p.fiber) : '',
   portions: (p?.portions ?? []).map((x) => ({ name: x.name, grams: String(x.grams) })),
+  barcode: p?.barcode,
+})
+
+const text = (n?: number) => (n === undefined ? '' : String(n))
+const fromDraft = (s: ProductDraft): Draft => ({
+  name: s.name ?? '',
+  unit: s.unit ?? 'g',
+  kcal: text(s.macros?.kcal),
+  protein: text(s.macros?.protein),
+  fat: text(s.macros?.fat),
+  carbs: text(s.macros?.carbs),
+  fiber: text(s.macros?.fiber),
+  portions: (s.portions ?? []).map((x) => ({ name: x.name, grams: String(x.grams) })),
+  barcode: s.barcode,
 })
 
 export default function ProductForm({
   product,
+  draft,
   onClose,
   onSaved,
 }: {
   product?: Product
+  /** dane po zeskanowaniu kodu */
+  draft?: ProductDraft
   onClose: () => void
   onSaved?: (p: Product) => void
 }) {
-  const [d, setD] = useState<Draft>(fromProduct(product))
+  const [d, setD] = useState<Draft>(draft ? fromDraft(draft) : fromProduct(product))
   const [answer, setAnswer] = useState('')
   const [info, setInfo] = useState('')
   const [err, setErr] = useState('')
-  const [showClaude, setShowClaude] = useState(!product)
+  const [codeErr, setCodeErr] = useState('')
+  const [showClaude, setShowClaude] = useState(!product && draft?.macros?.kcal === undefined)
 
   const set = <K extends keyof Draft>(k: K) => (v: Draft[K]) => setD({ ...d, [k]: v })
 
@@ -105,6 +125,14 @@ export default function ProductForm({
       carbs: num(d.carbs),
       fiber: num(d.fiber),
       portions,
+      barcode: d.barcode,
+    }
+    if (d.barcode) {
+      const other = await findByBarcode(d.barcode)
+      if (other && other.id !== product?.id) {
+        setCodeErr(`Ten kod kreskowy ma już produkt „${other.name}”.`)
+        return
+      }
     }
     let saved: Product
     if (product) {
@@ -116,6 +144,16 @@ export default function ProductForm({
     }
     onSaved?.(saved)
     onClose()
+  }
+
+  const assignBarcode = async () => {
+    setCodeErr('')
+    try {
+      const code = await scanBarcode()
+      if (code) setD((prev) => ({ ...prev, barcode: code }))
+    } catch (e) {
+      setCodeErr(e instanceof Error ? e.message : String(e))
+    }
   }
 
   const remove = async () => {
@@ -130,6 +168,7 @@ export default function ProductForm({
 
   return (
     <Sheet title={product ? 'Edytuj produkt' : 'Nowy produkt'} onClose={onClose}>
+      {draft && <p className="hint">{draft.note}</p>}
       <section className="claude-box">
         <button className="link" onClick={() => setShowClaude(!showClaude)}>
           📷 Odczytaj etykietę przez Claude’a {showClaude ? '▲' : '▼'}
@@ -220,6 +259,25 @@ export default function ProductForm({
       <button className="link" onClick={() => set('portions')([...d.portions, { name: '', grams: '' }])}>
         + Dodaj porcję
       </button>
+
+      <h3>Kod kreskowy</h3>
+      {d.barcode ? (
+        <div className="row">
+          <span>{d.barcode}</span>
+          <button className="icon-btn" aria-label="Usuń kod kreskowy" onClick={() => {
+              setCodeErr('')
+              set('barcode')(undefined)
+            }}>
+            ✕
+          </button>
+        </div>
+      ) : (
+        <button className="link" onClick={assignBarcode}>
+          Skanuj i przypisz kod
+        </button>
+      )}
+
+      {codeErr && <p className="error">{codeErr}</p>}
 
       <div className="actions">
         {product && (

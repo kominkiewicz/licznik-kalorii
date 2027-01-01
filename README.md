@@ -3,6 +3,7 @@
 Prosta aplikacja (PWA) na telefon z Androidem do liczenia kalorii, białka, tłuszczu, węglowodanów i błonnika z własnej bazy produktów.
 
 - Dane są tylko w telefonie (IndexedDB). Kopię robisz w Ustawieniach → Eksportuj kopię.
+- Skaner kodów kreskowych szuka produktu najpierw we własnej bazie, a potem w [Open Food Facts](https://world.openfoodfacts.org) (dane na licencji ODbL). Zapisany produkt ma kod, więc następnym razem działa bez internetu.
 - Produkty można dodać ze zdjęcia etykiety przez czat z Claude'em: aplikacja daje polecenie do skopiowania, a odpowiedź wklejasz z powrotem.
 
 ## Uruchomienie lokalne

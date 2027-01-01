@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import type { ProductDraft } from '../barcode'
 import ProductForm from '../components/ProductForm'
+import ScanButton from '../components/ScanButton'
 import { db, type Product } from '../db'
 import { fmtG, fmtKcal } from '../nutrition'
 
@@ -32,14 +34,15 @@ export function ProductLine({ p, onClick }: { p: Product; onClick: () => void })
 export default function ProductsView() {
   const [query, setQuery] = useState('')
   const products = useSortedProducts(query)
-  const [editing, setEditing] = useState<Product | 'new' | null>(null)
+  const [editing, setEditing] = useState<{ product?: Product; draft?: ProductDraft } | null>(null)
 
   return (
     <div className="page">
       <h1>Produkty</h1>
+      <ScanButton onResult={setEditing} />
       <div className="row">
         <input className="search" placeholder="Szukaj…" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button className="primary" onClick={() => setEditing('new')}>
+        <button className="primary" onClick={() => setEditing({})}>
           + Nowy
         </button>
       </div>
@@ -50,12 +53,10 @@ export default function ProductsView() {
       )}
       <div className="list">
         {products?.map((p) => (
-          <ProductLine key={p.id} p={p} onClick={() => setEditing(p)} />
+          <ProductLine key={p.id} p={p} onClick={() => setEditing({ product: p })} />
         ))}
       </div>
-      {editing && (
-        <ProductForm product={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
-      )}
+      {editing && <ProductForm {...editing} onClose={() => setEditing(null)} />}
     </div>
   )
 }

@@ -22,6 +22,8 @@ export interface Product extends Macros {
   name: string
   unit: 'g' | 'ml'
   portions: Portion[]
+  /** EAN-8 albo EAN-13; bez indeksu, więc baza nie wymaga nowej wersji */
+  barcode?: string
   useCount: number
   lastUsed: number
 }
